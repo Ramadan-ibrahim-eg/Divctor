@@ -4,10 +4,10 @@ info:
   title: Divctor API
   description: |
     Divctor provides SVG charts and flowcharts via an HTTP API.
-    Chart, flowchart, and saved-item endpoints return SVG images that work in <img> tags, PDFs, static sites, and documentation.
+    Chart, flowchart, and saved-item endpoints return SVG images that work in `<img>` tags, PDFs, static sites, and documentation.
     The info and health endpoints, save=true responses, and all errors return JSON.
     Authentication is via API key (query parameter or Bearer token).
- AI assistants that support MCP (Model Context Protocol) can draw through Divctor without an API key via the MCP endpoint: https://divctor-mcp.divct.workers.dev/mcp (anonymous use is free with no points deducted, output carries the Divctor watermark, and a per-IP rate limit applies; callers with a Divctor API key can pass it as the api_key tool argument to draw on their own account; see the MCP page in the docs).
+    AI assistants that support MCP (Model Context Protocol) can draw through Divctor without an API key via the MCP endpoint: https://divctor-mcp.divct.workers.dev/mcp (anonymous use is free with no points deducted, output carries the Divctor watermark, and a per-IP rate limit applies; callers with a Divctor API key can pass it as the api_key tool argument to draw on their own account; see the MCP page in the docs).
   version: 1.0.0
   contact:
     name: Divctor Support
@@ -216,6 +216,19 @@ paths:
             type: string
             enum: [none, dots, grid, snow]
             default: none
+        - name: colors
+          in: query
+          required: false
+          description: Comma-separated hex colors, with or without # (up to 20). Cycles when fewer colors than items. Overrides the theme palette. Invalid values return INVALID_DATA before any quota is charged.
+          schema:
+            type: string
+        - name: theme
+          in: query
+          required: false
+          description: Ready-made color theme. Explicit colors override the theme palette. Unknown values return INVALID_DATA before any quota is charged.
+          schema:
+            type: string
+            enum: [pastel, vivid, warm, cool, ocean, sunset, forest, mono, retro, dark]
         - name: showValues
           in: query
           required: false
@@ -746,6 +759,17 @@ components:
           default: none
         customCSS:
           type: string
+        colors:
+          description: Hex colors, with or without # (up to 20). Accepts a comma-separated string or an array of strings. Cycles when fewer colors than items. Overrides the theme palette.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        theme:
+          type: string
+          enum: [pastel, vivid, warm, cool, ocean, sunset, forest, mono, retro, dark]
+          description: Ready-made color theme. Explicit colors override the theme palette.
         save:
           type: boolean
           default: false
