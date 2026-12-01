@@ -43,6 +43,23 @@ Embed a result in HTML:
 
 An API key in a public page is visible to anyone. Restrict the key to your domains in the dashboard, or use `save=true` (below) and embed the clean saved URL instead.
 
+## Examples
+
+Real output from the live API (the SVG files are in [`examples/`](examples/)).
+
+| | |
+| --- | --- |
+| ![Bar chart](examples/bar.svg) | ![Pie chart, ocean theme](examples/pie-ocean.svg) |
+| `type=bar` | `type=pie&theme=ocean` |
+| ![Donut chart, sunset theme](examples/donut-sunset.svg) | ![Grouped bars, dark theme](examples/grouped-dark.svg) |
+| `type=donut&theme=sunset` | `type=bar` with `data2`, `names`, `theme=dark` |
+| ![Area chart with a custom color](examples/area-colors.svg) | ![Radar chart](examples/radar.svg) |
+| `type=area&colors=#e11d48` | `type=radar` with two groups |
+
+A flowchart from `POST /graph`:
+
+![Flowchart](examples/flow.svg)
+
 ## Endpoints
 
 | Method | Path | Description | Auth |
@@ -80,7 +97,16 @@ Main parameters (only `data` is required):
 | `showValues` | Show or hide values (default `true`) |
 | `pointStyle`, `pointEmoji`, `pointSize` | Point appearance for line, scatter and radar |
 | `lineWidth`, `borderRadius`, `bgStyle`, `customCSS` | Styling. `customCSS` is sanitized |
+| `colors` | Hex colors, comma-separated, with or without `#` (3 or 6 digits, up to 20). Cycles when there are fewer colors than items. In POST it can also be a JSON array |
+| `theme` | Ready-made look: `pastel`, `vivid`, `warm`, `cool`, `ocean`, `sunset`, `forest`, `mono`, `retro`, `dark`. `dark` also switches background, text and grid. Explicit `colors` override the theme palette |
 | `save`, `expiryDays` | Save the result, see below |
+
+Colors and themes: an invalid color or unknown theme returns `400 INVALID_DATA` and is not charged.
+
+```bash
+curl -H "Authorization: Bearer YOUR_API_KEY" \
+  "https://api.divct.workers.dev/chart?type=pie&data=30,25,20&labels=A,B,C&theme=ocean" -o pie.svg
+```
 
 Full parameter details and defaults are in the [OpenAPI spec](https://docs.divct.workers.dev/openapi.yaml).
 
