@@ -11,7 +11,7 @@ info:
   version: 1.0.0
   contact:
     name: Divctor Support
-    url: https://www.divct.workers.dev/contact
+    url: https://divctor.cc.cd/contact
   license:
     name: Proprietary
 
@@ -639,7 +639,7 @@ components:
         error: Max 100 data points
         code: INVALID_DATA
         docs: https://docs.divct.workers.dev
-        dashboard: https://www.divct.workers.dev
+        dashboard: https://divctor.cc.cd
       properties:
         error:
           type: string
