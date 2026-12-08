@@ -8,12 +8,12 @@ Runs on Cloudflare Workers. The output is plain SVG, which you can use in `<img>
 | Service | URL |
 | --- | --- |
 | Website and dashboard | https://divctor.cc.cd |
-| API | https://api.divct.workers.dev |
-| Documentation | https://docs.divct.workers.dev |
-| Interactive API reference | https://docs.divct.workers.dev/swagger |
-| OpenAPI spec | https://docs.divct.workers.dev/openapi.yaml |
-| QR generator | https://qr.divct.workers.dev |
-| MCP endpoint (for AI assistants) | https://divctor-mcp.divct.workers.dev/mcp |
+| API | https://divctor.cc.cd/api |
+| Documentation | https://divctor.cc.cd/docs |
+| Interactive API reference | https://divctor.cc.cd/docs/swagger |
+| OpenAPI spec | https://divctor.cc.cd/docs/openapi.yaml |
+| QR generator | https://divctor.cc.cd/qr |
+| MCP endpoint (for AI assistants) | https://divctor.cc.cd/mcp |
 
 ## Quick start
 
@@ -23,7 +23,7 @@ Runs on Cloudflare Workers. The output is plain SVG, which you can use in `<img>
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://api.divct.workers.dev/chart?type=bar&data=30,50,40&labels=A,B,C" -o chart.svg
+  "https://divctor.cc.cd/api/chart?type=bar&data=30,50,40&labels=A,B,C" -o chart.svg
 ```
 
 You can also pass the key as `?apikey=YOUR_API_KEY`, but URLs with keys can end up in logs. Prefer the `Authorization` header.
@@ -32,13 +32,13 @@ A chart with several groups and a legend:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://api.divct.workers.dev/chart?type=bar&data=45,52,38,65&data2=30,40,35,50&names=Sales,Costs&labels=Q1,Q2,Q3,Q4" -o grouped.svg
+  "https://divctor.cc.cd/api/chart?type=bar&data=45,52,38,65&data2=30,40,35,50&names=Sales,Costs&labels=Q1,Q2,Q3,Q4" -o grouped.svg
 ```
 
 Embed a result in HTML:
 
 ```html
-<img src="https://api.divct.workers.dev/chart?type=pie&data=35,25,20,20&labels=Q1,Q2,Q3,Q4&apikey=YOUR_API_KEY" alt="Pie chart">
+<img src="https://divctor.cc.cd/api/chart?type=pie&data=35,25,20,20&labels=Q1,Q2,Q3,Q4&apikey=YOUR_API_KEY" alt="Pie chart">
 ```
 
 An API key in a public page is visible to anyone. Restrict the key to your domains in the dashboard, or use `save=true` (below) and embed the clean saved URL instead.
@@ -77,7 +77,7 @@ A flowchart from `POST /graph`:
 `/chart` supports 8 types: `bar`, `line`, `pie`, `area`, `stacked-bar`, `donut`, `scatter`, `radar`. Default is `bar`. GET and POST give the same result, with the same validation, points and errors. Use POST when the data is too long for a URL (JSON body up to 200,000 characters, `Content-Type: application/json`; send the key in the header or the `apikey` query parameter, not in the body).
 
 ```bash
-curl -X POST "https://api.divct.workers.dev/chart" \
+curl -X POST "https://divctor.cc.cd/api/chart" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"type":"line","data":[10,25,35,50],"labels":["Jan","Feb","Mar","Apr"],"title":"Growth"}' -o line.svg
@@ -105,15 +105,15 @@ Colors and themes: an invalid color or unknown theme returns `400 INVALID_DATA` 
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://api.divct.workers.dev/chart?type=pie&data=30,25,20&labels=A,B,C&theme=ocean" -o pie.svg
+  "https://divctor.cc.cd/api/chart?type=pie&data=30,25,20&labels=A,B,C&theme=ocean" -o pie.svg
 ```
 
-Full parameter details and defaults are in the [OpenAPI spec](https://docs.divct.workers.dev/openapi.yaml).
+Full parameter details and defaults are in the [OpenAPI spec](https://divctor.cc.cd/docs/openapi.yaml).
 
 ### Flowcharts
 
 ```bash
-curl -X POST "https://api.divct.workers.dev/graph" \
+curl -X POST "https://divctor.cc.cd/api/graph" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -143,10 +143,10 @@ The returned URL opens the saved SVG without a key or generation parameters. It 
 
 ### QR codes
 
-The QR service needs no API key. It runs on its own host, https://qr.divct.workers.dev, and returns SVG. Each client IP can send one request per second; requests over that limit return 429 with a `Retry-After` header.
+The QR service needs no API key. It runs on its own host, https://divctor.cc.cd/qr, and returns SVG. Each client IP can send one request per second; requests over that limit return 429 with a `Retry-After` header.
 
 ```bash
-curl "https://qr.divct.workers.dev/qr?text=Hello&size=400&ecc=M&style=classic" -o qr.svg
+curl "https://divctor.cc.cd/qr/qr?text=Hello&size=400&ecc=M&style=classic" -o qr.svg
 ```
 
 | Endpoint | Description |
@@ -162,13 +162,13 @@ Parameters: `text` (required, max 1000 characters), `size` (100 to 1000, default
 Divctor has an MCP (Model Context Protocol) endpoint. AI assistants that support MCP can draw charts, flowcharts and QR codes through it, without an API key.
 
 ```
-https://divctor-mcp.divct.workers.dev/mcp
+https://divctor.cc.cd/mcp
 ```
 
 Streamable HTTP transport. Example for Claude Code:
 
 ```bash
-claude mcp add --transport http divctor https://divctor-mcp.divct.workers.dev/mcp
+claude mcp add --transport http divctor https://divctor.cc.cd/mcp
 ```
 
 Tools: `generate_chart` (all 8 chart types; saves and returns a shareable link by default, `save=false` returns the raw SVG), `generate_graph` (flowcharts, same save behavior), `generate_qr` (QR as SVG, free), `list_chart_types` (the types and their data rules, free).
@@ -179,7 +179,7 @@ Anonymous use is free: no points are deducted from any account, and generated ch
 
 Pass the key as `?apikey=YOUR_API_KEY` or as `Authorization: Bearer YOUR_API_KEY`. If you send both with different values, the request fails with 400.
 
-Optional protections, configured per key: domain restrictions, and HMAC-SHA256 request signing via the `X-Signature` header. Never put a key in client-side code you do not restrict by domain. See the [authentication docs](https://docs.divct.workers.dev/docs/authentication) and [security guide](https://docs.divct.workers.dev/docs/security).
+Optional protections, configured per key: domain restrictions, and HMAC-SHA256 request signing via the `X-Signature` header. Never put a key in client-side code you do not restrict by domain. See the [authentication docs](https://divctor.cc.cd/docs/authentication) and [security guide](https://divctor.cc.cd/docs/security).
 
 ## Errors
 
@@ -189,12 +189,12 @@ Errors return JSON:
 {
   "error": "Invalid API key",
   "code": "UNAUTHORIZED",
-  "docs": "https://docs.divct.workers.dev",
+  "docs": "https://divctor.cc.cd/docs",
   "dashboard": "https://divctor.cc.cd"
 }
 ```
 
-Codes: `INVALID_DATA`, `INVALID_TYPE`, `UNAUTHORIZED`, `DOMAIN_NOT_ALLOWED`, `INVALID_SIGNATURE`, `FORBIDDEN`, `ACCOUNT_SUSPENDED`, `NOT_FOUND`, `RATE_LIMITED`, `QUOTA_EXCEEDED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`. A request that fails validation or is rejected for quota is not charged (see billing below). Details are on the [error codes page](https://docs.divct.workers.dev/docs/errors).
+Codes: `INVALID_DATA`, `INVALID_TYPE`, `UNAUTHORIZED`, `DOMAIN_NOT_ALLOWED`, `INVALID_SIGNATURE`, `FORBIDDEN`, `ACCOUNT_SUSPENDED`, `NOT_FOUND`, `RATE_LIMITED`, `QUOTA_EXCEEDED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`. A request that fails validation or is rejected for quota is not charged (see billing below). Details are on the [error codes page](https://divctor.cc.cd/docs/errors).
 
 ## Plans and limits
 
@@ -209,13 +209,13 @@ Codes: `INVALID_DATA`, `INVALID_TYPE`, `UNAUTHORIZED`, `DOMAIN_NOT_ALLOWED`, `IN
 - Each API key can send up to 60 requests per 60 seconds. The limit is approximate and applies separately in each Cloudflare location. Above it you get `429 RATE_LIMITED`.
 - Maximum 100 values per dataset, up to 5 datasets per chart.
 
-Current numbers are always on the [rate limits page](https://docs.divct.workers.dev/docs/rate-limits).
+Current numbers are always on the [rate limits page](https://divctor.cc.cd/docs/rate-limits).
 
 ## Documentation
 
-- [Guides](https://docs.divct.workers.dev)
-- [Interactive API reference](https://docs.divct.workers.dev/swagger)
-- [OpenAPI 3 spec](https://docs.divct.workers.dev/openapi.yaml)
+- [Guides](https://divctor.cc.cd/docs)
+- [Interactive API reference](https://divctor.cc.cd/docs/swagger)
+- [OpenAPI 3 spec](https://divctor.cc.cd/docs/openapi.yaml)
 
 ## Support
 
