@@ -143,7 +143,7 @@ The returned URL opens the saved SVG without a key or generation parameters. It 
 
 ### QR codes
 
-The QR service needs no API key and is free and unlimited. It returns SVG.
+The QR service needs no API key. It runs on its own host, https://qr.divct.workers.dev, and returns SVG. Each client IP can send one request per second; requests over that limit return 429 with a `Retry-After` header.
 
 ```bash
 curl "https://qr.divct.workers.dev/qr?text=Hello&size=400&ecc=M&style=classic" -o qr.svg
