@@ -7,7 +7,7 @@ Runs on Cloudflare Workers. The output is plain SVG, which you can use in `<img>
 
 | Service | URL |
 | --- | --- |
-| Website and dashboard | https://www.divct.workers.dev |
+| Website and dashboard | https://divctor.cc.cd |
 | API | https://api.divct.workers.dev |
 | Documentation | https://docs.divct.workers.dev |
 | Interactive API reference | https://docs.divct.workers.dev/swagger |
@@ -17,7 +17,7 @@ Runs on Cloudflare Workers. The output is plain SVG, which you can use in `<img>
 
 ## Quick start
 
-1. Sign in on the [website](https://www.divct.workers.dev) with Google or GitHub.
+1. Sign in on the [website](https://divctor.cc.cd) with Google or GitHub.
 2. In the dashboard, open "Apps & API Keys", click "+ New App" and copy your API key.
 3. Send a request:
 
@@ -190,7 +190,7 @@ Errors return JSON:
   "error": "Invalid API key",
   "code": "UNAUTHORIZED",
   "docs": "https://docs.divct.workers.dev",
-  "dashboard": "https://www.divct.workers.dev"
+  "dashboard": "https://divctor.cc.cd"
 }
 ```
 
@@ -219,4 +219,4 @@ Current numbers are always on the [rate limits page](https://docs.divct.workers.
 
 ## Support
 
-See the [contact page](https://www.divct.workers.dev/contact).
+See the [contact page](https://divctor.cc.cd/contact).
