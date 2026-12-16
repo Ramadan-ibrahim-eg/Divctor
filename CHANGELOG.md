@@ -1,18 +1,25 @@
-# Changelog — Divctor API
+# Changelog
 
 All notable changes to the Divctor API are documented in this file.
 
-The API version lives in `openapi.yaml` under `info.version` (currently `1.0.0`).
-No API release has been published yet, so this file has no entries. An entry is added when an API change actually ships.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Format
+## [Unreleased]
 
-Each entry: the version, the date, what changed, and whether it breaks existing clients.
+Nothing yet.
 
-```
-## [x.y.z] - YYYY-MM-DD
+<!--
+Sections used by Keep a Changelog:
+### Added
 ### Changed
-- ...
-### Breaking
-- yes / no
-```
+### Deprecated
+### Removed
+### Fixed
+### Security
+-->
+
+## Notes
+
+- The API version is published in [`openapi.yaml`](openapi.yaml) under `info.version` (currently `1.0.0`).
+- No API release has been published yet, so there are no released entries.
