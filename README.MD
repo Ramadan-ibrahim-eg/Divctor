@@ -88,7 +88,7 @@ Main parameters (only `data` is required):
 | Parameter | Description |
 | --- | --- |
 | `type` | Chart type |
-| `data` | Comma-separated values, max 100 per dataset. For `scatter`, a JSON array of `{"x":..,"y":..}` objects |
+| `data` | Comma-separated values, max 100 per dataset. For `scatter`, x,y pairs separated by semicolons: `10,20;25,45`. The old JSON-in-data form was removed on 17 December 2026; in a POST body send `data` as an array of `[x,y]` pairs, or send `groups` with a `name` and `points` per series |
 | `data2` to `data5` | Extra groups for bar, stacked-bar, line, area, scatter and radar. Not allowed for pie and donut. Bar and stacked-bar groups need the same number of values |
 | `labels` | Comma-separated labels. They name the slices for pie and donut. Radar needs at least 3 labels and one value per label in every group |
 | `names` | Group names for the legend, in the order `data`, `data2` to `data5` (up to 60 characters each, no commas). Not allowed for pie and donut |
