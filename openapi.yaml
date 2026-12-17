@@ -8,7 +8,7 @@ info:
     The info and health endpoints, save=true responses, and all errors return JSON.
     Authentication is via API key (query parameter or Bearer token).
     AI assistants that support MCP (Model Context Protocol) can draw through Divctor without an API key via the MCP endpoint: https://divctor.cc.cd/mcp (anonymous use is free with no points deducted, output carries the Divctor watermark, and a per-IP rate limit applies; callers with a Divctor API key can pass it as the api_key tool argument to draw on their own account; see the MCP page in the docs).
-  version: 1.0.0
+  version: 2.0.0
   contact:
     name: Divctor Support
     url: https://divctor.cc.cd/contact
@@ -105,7 +105,7 @@ paths:
           in: query
           required: true
           description: |
-            Comma-separated values (max 100 per dataset). For scatter charts, use a JSON array of {"x":..., "y":...} objects.
+            Comma-separated values (max 100 per dataset). For scatter charts, send x,y pairs separated by semicolons, e.g. 10,20;25,45;40,60. The old JSON-in-data form was removed on 17 December 2026.
           schema:
             type: string
             example: "10,20,30"
@@ -669,7 +669,7 @@ components:
           enum: [bar, line, pie, area, stacked-bar, donut, scatter, radar]
           default: bar
         data:
-          description: Values (max 100). An array of numbers, the same comma-separated text as GET, or for scatter an array of {x, y} objects.
+          description: Values (max 100). An array of numbers, the same comma-separated text as GET, or for scatter an array of [x, y] pairs, e.g. [[10,20],[25,45]]. groups: [{"name":"2025","points":[[10,20],[25,45]]}] sends labelled series.
           oneOf:
             - type: array
               items:
