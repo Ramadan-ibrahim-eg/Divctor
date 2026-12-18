@@ -41,7 +41,7 @@ Embed a result in HTML:
 <img src="https://divctor.cc.cd/api/chart?type=pie&data=35,25,20,20&labels=Q1,Q2,Q3,Q4&apikey=YOUR_API_KEY" alt="Pie chart">
 ```
 
-An API key in a public page is visible to anyone. Restrict the key to your domains in the dashboard, or use `save=true` (below) and embed the clean saved URL instead.
+An API key in a public page is visible to anyone. Restrict the key to your domains in the dashboard.
 
 ## Examples
 
@@ -95,11 +95,11 @@ Main parameters (only `data` is required):
 | `legend` | Omit for automatic (shown with 2 or more groups). `true` always shows it, `false` hides it. The legend adds about 38 px of height and costs no points |
 | `title` | Chart title |
 | `showValues` | Show or hide values (default `true`) |
+| `width`, `height` | Canvas size in pixels: `width` 300 to 2000 (default 800), `height` 240 to 2000 (default 500). The layout is recalculated for the size you ask for and the text keeps its own size, so a chart stays readable in a narrow column instead of being scaled down. Out-of-range or non-integer values return `400 INVALID_DATA` and are not charged |
 | `pointStyle`, `pointEmoji`, `pointSize` | Point appearance for line, scatter and radar |
 | `lineWidth`, `borderRadius`, `bgStyle`, `customCSS` | Styling. `customCSS` is sanitized |
 | `colors` | Hex colors, comma-separated, with or without `#` (3 or 6 digits, up to 20). Cycles when there are fewer colors than items. In POST it can also be a JSON array |
 | `theme` | Ready-made look: `pastel`, `vivid`, `warm`, `cool`, `ocean`, `sunset`, `forest`, `mono`, `retro`, `dark`. `dark` also switches background, text and grid. Explicit `colors` override the theme palette |
-| `save`, `expiryDays` | Save the result, see below |
 
 Colors and themes: an invalid color or unknown theme returns `400 INVALID_DATA` and is not charged.
 
@@ -131,16 +131,6 @@ curl -X POST "https://divctor.cc.cd/api/graph" \
 
 Up to 50 nodes and 100 links. Each node needs an `id`; `label` is optional and defaults to the id. Link `source` and `target` must match a node `id`, otherwise the request fails with 400. Optional `options` control colors, node size, gaps and layering.
 
-### Saving a result
-
-Add `save=true` to `/chart` or `/graph` to get JSON (HTTP 200) instead of SVG:
-
-```json
-{ "saved": true, "url": "...", "expires_at": "...", "expires_in_days": 30 }
-```
-
-The returned URL opens the saved SVG without a key or generation parameters. It is valid until `expires_at`: 30 days by default, or 60 with `expiryDays=60`. Other values are treated as 30. Expired items return 404. Delete a saved item you own with `DELETE /saved/{id}` and your API key.
-
 ### QR codes
 
 The QR service needs no API key. It runs on its own host, https://divctor.cc.cd/qr, and returns SVG. Each client IP can send one request per second; requests over that limit return 429 with a `Retry-After` header.
@@ -171,7 +161,7 @@ Streamable HTTP transport. Example for Claude Code:
 claude mcp add --transport http divctor https://divctor.cc.cd/mcp
 ```
 
-Tools: `generate_chart` (all 8 chart types; saves and returns a shareable link by default, `save=false` returns the raw SVG), `generate_graph` (flowcharts, same save behavior), `generate_qr` (QR as SVG, free), `list_chart_types` (the types and their data rules, free).
+Tools: `generate_chart` (all 8 chart types), `generate_graph` (flowcharts), `generate_qr` (QR as SVG, free), `list_chart_types` (the types and their data rules, free).
 
 Anonymous use is free: no points are deducted from any account, and generated charts carry the Divctor watermark (like the Free plan). Each client IP can send up to 30 requests per minute; over the limit, calls return 429. To draw on your own account instead, pass your API key in the optional `api_key` argument of `generate_chart` or `generate_graph`; the call then follows your plan's points and rules, exactly like a direct API call.
 
@@ -205,7 +195,7 @@ Codes: `INVALID_DATA`, `INVALID_TYPE`, `UNAUTHORIZED`, `DOMAIN_NOT_ALLOWED`, `IN
 
 - A Beta account that uses its daily points continues on the Free monthly points. When both are used, requests fail with `429 QUOTA_EXCEEDED` and a `Retry-After` header.
 - 1 point = 1 data point, counted across all datasets of the request, so a chart with 10 values costs 10 points (minimum 1). A flowchart costs 1 point per node. QR codes cost nothing. Unused points do not roll over.
-- Billing is success-only: points are charged only after the chart or flowchart is fully built, in a single database transaction together with the saved item. A request that fails before that (validation error, bad key, rate limit, quota, generation error) is not charged. In the rare case where a response is lost after the charge was committed, the points are still counted.
+- Billing is success-only: points are charged only after the chart or flowchart is fully built. A request that fails before that (validation error, bad key, rate limit, quota, generation error) is not charged. In the rare case where a response is lost after the charge was committed, the points are still counted.
 - Each API key can send up to 60 requests per 60 seconds. The limit is approximate and applies separately in each Cloudflare location. Above it you get `429 RATE_LIMITED`.
 - Maximum 100 values per dataset, up to 5 datasets per chart.
 

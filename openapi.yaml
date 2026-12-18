@@ -4,14 +4,16 @@ info:
   title: Divctor API
   description: |
     Divctor provides SVG charts and flowcharts via an HTTP API.
-    Chart, flowchart, and saved-item endpoints return SVG images that work in `<img>` tags, PDFs, static sites, and documentation.
-    The info and health endpoints, save=true responses, and all errors return JSON.
+    Chart, flowchart, and render endpoints return SVG images that work in `<img>` tags, PDFs, static sites, and documentation.
+    The info and health endpoints, POST /sign, and all errors return JSON.
+    To embed a chart in a page without exposing your API key, create a signed render link with POST /sign and use the returned /render URL: the link expires, and every render is charged to the account that signed it. Saving charts (save=true) was removed on 12 Dec 2026.
     Authentication is via API key (query parameter or Bearer token).
     AI assistants that support MCP (Model Context Protocol) can draw through Divctor without an API key via the MCP endpoint: https://divctor.cc.cd/mcp (anonymous use is free with no points deducted, output carries the Divctor watermark, and a per-IP rate limit applies; callers with a Divctor API key can pass it as the api_key tool argument to draw on their own account; see the MCP page in the docs).
-  version: 2.0.0
+  version: 2.1.0
   contact:
     name: Divctor Support
     url: https://divctor.cc.cd/contact
+    email: support@divctor.cc.cd
   license:
     name: Proprietary
 
@@ -28,8 +30,10 @@ tags:
     description: Generate SVG charts (8 types)
   - name: Graphs
     description: Generate SVG flowcharts
-  - name: Saved Charts
-    description: Save, retrieve, and delete SVG charts and flowcharts
+  - name: Signed Render Links
+    description: Create short-lived render URLs that carry no API key, and render them
+  - name: Legacy Saved Links
+    description: Links created before saving was removed keep working until they expire
   - name: Health
     description: Service health check
   - name: Info
@@ -74,6 +78,10 @@ paths:
                         type: string
                       graph:
                         type: string
+                      sign:
+                        type: string
+                      render:
+                        type: string
                       health:
                         type: string
                       saved:
@@ -87,7 +95,7 @@ paths:
       description: |
         Generate an SVG chart. All customization parameters are optional.
         Returns an SVG image that can be embedded in HTML, PDFs, static sites, or any SVG-compatible context.
-        If save=true, returns JSON with a URL that stays valid until expires_at (30 or 60 days) instead of SVG.
+        save=true is no longer supported: a request that sends it returns 400 SAVE_REMOVED and nothing is charged. Use POST /sign to get a key-free render URL that expires.
       operationId: generateChart
       security:
         - ApiKeyAuth: []
@@ -115,28 +123,24 @@ paths:
           description: Second dataset (for grouped/stacked charts). Not allowed for pie and donut (INVALID_DATA). For bar and stacked-bar every group needs the same number of values.
           schema:
             type: string
-            example: "30,40,35,50"
         - name: data3
           in: query
           required: false
           description: Third dataset (for grouped/stacked charts)
           schema:
             type: string
-            example: "20,25,18,30"
         - name: data4
           in: query
           required: false
           description: Fourth dataset (for grouped/stacked charts)
           schema:
             type: string
-            example: "15,20,25,30"
         - name: data5
           in: query
           required: false
           description: Fifth dataset (for grouped/stacked charts)
           schema:
             type: string
-            example: "5,10,15,20"
         - name: names
           in: query
           required: false
@@ -147,7 +151,6 @@ paths:
             Not allowed for pie and donut, where the labels parameter names the slices.
           schema:
             type: string
-            example: "Sales,Costs,Profit"
         - name: legend
           in: query
           required: false
@@ -165,7 +168,7 @@ paths:
           description: Comma-separated labels. For pie and donut they name the slices (shown in the legend). Radar needs at least 3 labels, one per axis, and every group needs exactly one value per label.
           schema:
             type: string
-            example: "Q1,Q2,Q3,Q4"
+            example: "Q1,Q2,Q3"
         - name: title
           in: query
           required: false
@@ -208,6 +211,24 @@ paths:
           schema:
             type: integer
             default: 2
+        - name: width
+          in: query
+          required: false
+          description: Canvas width in pixels (300-2000). The layout is recomputed for the requested width (axes, bars, labels, legend) and text keeps its font size, so a narrow chart stays readable instead of being scaled down. Out-of-range or non-integer values return INVALID_DATA before any quota is charged.
+          schema:
+            type: integer
+            minimum: 300
+            maximum: 2000
+            default: 800
+        - name: height
+          in: query
+          required: false
+          description: Canvas height in pixels (240-2000). Same rules as width.
+          schema:
+            type: integer
+            minimum: 240
+            maximum: 2000
+            default: 500
         - name: bgStyle
           in: query
           required: false
@@ -216,6 +237,35 @@ paths:
             type: string
             enum: [none, dots, grid, snow]
             default: none
+        - name: bg
+          in: query
+          required: false
+          description: Chart background. A hex color (with or without #) or transparent. Overrides the theme background. Invalid values return INVALID_DATA before any quota is charged.
+          schema:
+            type: string
+            default: "#FFFFFF"
+        - name: bg2
+          in: query
+          required: false
+          description: Second hex color. When set, the background is a top-to-bottom gradient from bg (or the default/theme background) to bg2.
+          schema:
+            type: string
+        - name: bgOpacity
+          in: query
+          required: false
+          description: Background opacity from 0 to 1. Affects only the background (and the legend strip), not the chart content. Values outside 0-1 return INVALID_DATA before any quota is charged.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+            default: 1
+        - name: bgStyleColor
+          in: query
+          required: false
+          description: Hex color of the bgStyle pattern (dots, grid, snow).
+          schema:
+            type: string
+            default: "#94A3B8"
         - name: colors
           in: query
           required: false
@@ -243,42 +293,16 @@ paths:
             Custom CSS injected into the SVG. Sanitized: </style>, <script>, javascript:, and expression() are removed.
           schema:
             type: string
-        - name: save
-          in: query
-          required: false
-          description: Save the chart and get a URL valid until expires_at (returns JSON instead of SVG)
-          schema:
-            type: boolean
-            default: false
-        - name: expiryDays
-          in: query
-          required: false
-          description: Expiry duration for saved charts (30 or 60 days). Use 30 or 60; any other value is treated as 30.
-          schema:
-            type: integer
-            default: 30
       responses:
         '200':
-          description: SVG image. With save=true, a JSON object (still 200) with a clean saved-SVG URL that needs no key or generation parameters, plus its expiry.
+          description: SVG image.
           content:
             image/svg+xml:
               schema:
                 type: string
                 format: binary
-            application/json:
-              schema:
-                type: object
-                properties:
-                  saved:
-                    type: boolean
-                  url:
-                    type: string
-                  expires_at:
-                    type: string
-                  expires_in_days:
-                    type: integer
         '400':
-          description: Invalid parameters, or the API key was sent in the query and the Authorization header with different values
+          description: Invalid parameters, save=true or expiryDays sent (400 SAVE_REMOVED), or the API key was sent in the query and the Authorization header with different values
           content:
             application/json:
               schema:
@@ -290,7 +314,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Domain or request origin not allowed (including a demo key used from another site), invalid signature, or account suspended
+          description: Domain or request origin not allowed, invalid signature, or account suspended
           content:
             application/json:
               schema:
@@ -325,26 +349,11 @@ paths:
         Body fields have the same names as the GET parameters. A list can be sent as a JSON array or as the same comma-separated text GET uses.
         Fields that are not in the list are ignored, as in GET. A field sent in both the URL and the body with different values returns INVALID_DATA.
         The body must be JSON (Content-Type: application/json) and at most 200000 characters.
-        If save=true, returns JSON with a URL that stays valid until expires_at (30 or 60 days) instead of SVG.
+        save=true is no longer supported: it returns 400 SAVE_REMOVED and nothing is charged. Use POST /sign for a key-free render URL that expires.
       operationId: generateChartPost
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
-      parameters:
-        - name: save
-          in: query
-          required: false
-          description: Same as the save field of the body. Either place works.
-          schema:
-            type: boolean
-            default: false
-        - name: expiryDays
-          in: query
-          required: false
-          description: Same as the expiryDays field of the body. Use 30 or 60; any other value is treated as 30.
-          schema:
-            type: integer
-            default: 30
       requestBody:
         required: true
         content:
@@ -353,26 +362,14 @@ paths:
               $ref: '#/components/schemas/ChartRequest'
       responses:
         '200':
-          description: SVG image. With save=true, a JSON object (still 200) with a clean saved-SVG URL that needs no key or generation parameters, plus its expiry.
+          description: SVG image.
           content:
             image/svg+xml:
               schema:
                 type: string
                 format: binary
-            application/json:
-              schema:
-                type: object
-                properties:
-                  saved:
-                    type: boolean
-                  url:
-                    type: string
-                  expires_at:
-                    type: string
-                  expires_in_days:
-                    type: integer
         '400':
-          description: Invalid parameters, or the API key was sent in the query and the Authorization header with different values
+          description: Invalid parameters, save=true or expiryDays sent (400 SAVE_REMOVED), or the API key was sent in the query and the Authorization header with different values
           content:
             application/json:
               schema:
@@ -384,7 +381,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Domain or request origin not allowed (including a demo key used from another site), invalid signature, or account suspended
+          description: Domain or request origin not allowed, invalid signature, or account suspended
           content:
             application/json:
               schema:
@@ -414,26 +411,11 @@ paths:
       summary: Generate an SVG flowchart
       description: |
         Generate an SVG flowchart by sending nodes and links as JSON.
-        If save=true, returns JSON with a URL that stays valid until expires_at (30 or 60 days) instead of SVG.
+        save=true is no longer supported: it returns 400 SAVE_REMOVED and nothing is charged. Use POST /sign for a key-free render URL that expires.
       operationId: generateGraph
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
-      parameters:
-        - name: save
-          in: query
-          required: false
-          description: Save the flowchart and get a URL valid until expires_at (returns JSON instead of SVG)
-          schema:
-            type: boolean
-            default: false
-        - name: expiryDays
-          in: query
-          required: false
-          description: Expiry duration for saved flowcharts (30 or 60 days). Use 30 or 60; any other value is treated as 30.
-          schema:
-            type: integer
-            default: 30
       requestBody:
         required: true
         content:
@@ -442,24 +424,12 @@ paths:
               $ref: '#/components/schemas/GraphRequest'
       responses:
         '200':
-          description: SVG flowchart. With save=true, a JSON object (still 200) with a clean saved-SVG URL that needs no key or generation parameters, plus its expiry.
+          description: SVG flowchart.
           content:
             image/svg+xml:
               schema:
                 type: string
                 format: binary
-            application/json:
-              schema:
-                type: object
-                properties:
-                  saved:
-                    type: boolean
-                  url:
-                    type: string
-                  expires_at:
-                    type: string
-                  expires_in_days:
-                    type: integer
         '400':
           description: Invalid nodes or links
           content:
@@ -473,7 +443,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Domain or request origin not allowed (including a demo key used from another site), invalid signature, or account suspended
+          description: Domain or request origin not allowed, invalid signature, or account suspended
           content:
             application/json:
               schema:
@@ -496,19 +466,156 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /sign:
+    post:
+      tags:
+        - Signed Render Links
+      summary: Create a signed render link
+      description: |
+        Validates a chart definition exactly as /chart does, then returns a URL that draws it with no API key inside.
+        Creating the link costs no points. Every successful render of the URL is charged to the account that signed it, exactly like a /chart request.
+        The link is signed with HMAC-SHA256 over the chart definition, the account and the expiry, so the definition cannot be edited and the expiry cannot be extended.
+      operationId: signRenderLink
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                type:
+                  type: string
+                  enum: [bar, line, pie, area, stacked-bar, donut, scatter, radar]
+                  default: bar
+                data:
+                  description: Values (max 100). For scatter, an array of [x, y] pairs, e.g. [[10,20],[25,45]].
+                  oneOf:
+                    - type: array
+                      items: {}
+                    - type: string
+                data2:
+                  type: array
+                  items: {}
+                data3:
+                  type: array
+                  items: {}
+                data4:
+                  type: array
+                  items: {}
+                data5:
+                  type: array
+                  items: {}
+                labels:
+                  type: array
+                  items:
+                    type: string
+                names:
+                  type: array
+                  items:
+                    type: string
+                title:
+                  type: string
+                legend:
+                  type: boolean
+                colors:
+                  type: array
+                  items:
+                    type: string
+                theme:
+                  type: string
+                customCSS:
+                  type: string
+                expiresIn:
+                  type: integer
+                  description: Link lifetime in seconds. Default 3600, maximum 86400 (24 hours).
+                  example: 3600
+      responses:
+        '200':
+          description: The signed link
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    example: https://divctor.cc.cd/api/render?t=eyJ2IjoxLCJhIjoi...
+                  expires_at:
+                    type: string
+                    format: date-time
+                  expires_in:
+                    type: integer
+                    example: 3600
+        '400':
+          description: Invalid chart definition, or expiresIn is not a positive whole number of seconds
+        '401':
+          description: Missing or invalid API key
+        '403':
+          description: This key cannot sign (for example an MCP key), or no app was found for it
+        '413':
+          description: The chart definition is larger than 4 KB once signed (PAYLOAD_TOO_LARGE)
+        '429':
+          description: Rate limited or quota exceeded
+        '503':
+          description: Signed links are not configured on the service
+
+  /render:
+    get:
+      tags:
+        - Signed Render Links
+      summary: Render a signed link
+      description: |
+        Draws the chart carried by the signed token and returns SVG. No API key is needed: the signature is the authorization.
+        Each successful render is charged to the account that signed the link, and rejected requests are not charged.
+      operationId: renderSignedLink
+      security: []
+      parameters:
+        - name: t
+          in: query
+          required: true
+          description: The signed token from the url returned by POST /sign
+          schema:
+            type: string
+      responses:
+        '200':
+          description: SVG image
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The token is missing or malformed (INVALID_TOKEN)
+        '403':
+          description: The token was edited or signed with a different key (INVALID_SIGNATURE), or the app that signed it no longer exists
+        '410':
+          description: The link passed its expiry (TOKEN_EXPIRED)
+        '429':
+          description: Too many renders from this IP, or the account has no points left
+        '500':
+          description: Chart generation failed
+
   /saved/{id}:
     get:
       tags:
-        - Saved Charts
-      summary: Retrieve a saved chart or flowchart
-      description: Retrieve a previously saved chart or flowchart by its UUID. Returns the SVG image. No authentication required.
+        - Legacy Saved Links
+      summary: Retrieve a legacy saved chart or flowchart
+      description: |
+        Retrieve a chart or flowchart saved before saving was removed on 12 Dec 2026. Existing links keep working until their expiry date.
+        Returns the SVG image. No authentication required. New saved links cannot be created.
       operationId: getSavedChart
+      deprecated: true
       security: []
       parameters:
         - name: id
           in: path
           required: true
-          description: Chart/flowchart UUID (from save=true response)
+          description: Chart/flowchart UUID (from a saved link created before saving was removed)
           schema:
             type: string
             format: uuid
@@ -534,8 +641,8 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-        - Saved Charts
-      summary: Delete a saved chart or flowchart
+        - Legacy Saved Links
+      summary: Delete a legacy saved chart or flowchart
       description: |
         Delete a saved chart or flowchart by its UUID.
         The requesting API key must own the saved item (matching user_email).
@@ -547,7 +654,7 @@ paths:
         - name: id
           in: path
           required: true
-          description: Chart/flowchart UUID (from save=true response)
+          description: Chart/flowchart UUID (from a saved link created before saving was removed)
           schema:
             type: string
             format: uuid
@@ -578,7 +685,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Cannot delete without an account (e.g., demo key)
+          description: Cannot delete a chart that has no owning account
           content:
             application/json:
               schema:
@@ -669,7 +776,8 @@ components:
           enum: [bar, line, pie, area, stacked-bar, donut, scatter, radar]
           default: bar
         data:
-          description: Values (max 100). An array of numbers, the same comma-separated text as GET, or for scatter an array of [x, y] pairs, e.g. [[10,20],[25,45]]. groups: [{"name":"2025","points":[[10,20],[25,45]]}] sends labelled series.
+          description: |
+            Values (max 100). An array of numbers, the same comma-separated text as GET, or for scatter an array of [x, y] pairs, e.g. [[10,20],[25,45]]. groups: [{"name":"2025","points":[[10,20],[25,45]]}] sends labelled series.
           oneOf:
             - type: array
               items:
@@ -753,10 +861,39 @@ components:
         lineWidth:
           type: integer
           default: 2
+        width:
+          type: integer
+          minimum: 300
+          maximum: 2000
+          default: 800
+          description: Canvas width in pixels. The layout is recomputed for the requested width and text keeps its font size. Out-of-range or non-integer values return INVALID_DATA before any quota is charged.
+        height:
+          type: integer
+          minimum: 240
+          maximum: 2000
+          default: 500
+          description: Canvas height in pixels. Same rules as width.
         bgStyle:
           type: string
           enum: [none, dots, grid, snow]
           default: none
+        bg:
+          type: string
+          default: "#FFFFFF"
+          description: Chart background. A hex color (with or without #) or transparent.
+        bg2:
+          type: string
+          description: Second hex color for a top-to-bottom gradient from bg to bg2.
+        bgOpacity:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 1
+          description: Background opacity from 0 to 1.
+        bgStyleColor:
+          type: string
+          default: "#94A3B8"
+          description: Hex color of the bgStyle pattern.
         customCSS:
           type: string
         colors:
@@ -770,18 +907,25 @@ components:
           type: string
           enum: [pastel, vivid, warm, cool, ocean, sunset, forest, mono, retro, dark]
           description: Ready-made color theme. Explicit colors override the theme palette.
-        save:
-          type: boolean
-          default: false
-        expiryDays:
-          type: integer
-          default: 30
 
     GraphRequest:
       type: object
       required:
         - nodes
         - links
+      example:
+        nodes:
+          - id: start
+            label: Start
+          - id: check
+            label: Check
+          - id: done
+            label: Done
+        links:
+          - source: start
+            target: check
+          - source: check
+            target: done
       properties:
         nodes:
           type: array
